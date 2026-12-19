@@ -12,7 +12,28 @@ permissions:
 
 jobs:
   build:
+    name: Mod für ${{ matrix.mc }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { mc: '1.21.4', dir: legacy, family: a, extra: '-Pyarn=1.21.4+build.1' }
+          - { mc: '1.21.5', dir: legacy, family: a, extra: '-Pyarn=1.21.5+build.1' }
+          - { mc: '1.21.6', dir: legacy, family: a, extra: '-Pyarn=1.21.6+build.1' }
+          - { mc: '1.21.7', dir: legacy, family: a, extra: '-Pyarn=1.21.7+build.1' }
+          - { mc: '1.21.8', dir: legacy, family: a, extra: '-Pyarn=1.21.8+build.1' }
+          - { mc: '1.21.9', dir: legacy, family: b, extra: '-Pyarn=1.21.9+build.1' }
+          - { mc: '1.21.10', dir: legacy, family: b, extra: '-Pyarn=1.21.10+build.1' }
+          - { mc: '1.21.11', dir: legacy, family: b, extra: '-Pyarn=1.21.11+build.1' }
+          - { mc: '26.1', dir: modern, family: c, extra: '' }
+          - { mc: '26.1.1', dir: modern, family: c, extra: '' }
+          - { mc: '26.1.2', dir: modern, family: c, extra: '' }
+          - { mc: '26.2', dir: modern, family: c, extra: '' }
+          - { mc: '26.3', dir: modern, family: c, extra: '' }
+          - { mc: '26.4', dir: modern, family: c, extra: '' }
+          - { mc: '26.4.1', dir: modern, family: c, extra: '' }
     steps:
       - name: Repo holen
         uses: actions/checkout@v6
@@ -27,14 +48,41 @@ jobs:
         working-directory: mod
         run: |
           chmod +x ./gradlew
-          ./gradlew build --no-daemon
+          ./gradlew -p ${{ matrix.dir }} build --no-daemon --stacktrace -Pmc=${{ matrix.mc }} -Pfamily=${{ matrix.family }} ${{ matrix.extra }}
+          mkdir -p ../out
+          JAR=$(ls ${{ matrix.dir }}/build/libs/multiclient-mod-*.jar | grep -v -- '-sources' | head -n 1)
+          cp "$JAR" ../out/multiclient-mod-${{ matrix.mc }}.jar
 
-      - name: Fertige Mod ins Repo legen
+      - name: Ergebnis merken
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-${{ matrix.mc }}
+          path: out/
+
+  publish:
+    name: Fertige Mods ins Repo legen
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Repo holen
+        uses: actions/checkout@v6
+
+      - name: Ergebnisse einsammeln
+        uses: actions/download-artifact@v4
+        with:
+          path: built
+          merge-multiple: true
+
+      - name: Hochladen
         run: |
-          JAR=$(ls mod/build/libs/multiclient-mod-*.jar | grep -v -- '-sources' | head -n 1)
-          cp "$JAR" multiclient-mod.jar
+          mkdir -p mods
+          ls built
+          cp built/*.jar mods/ 2>/dev/null || true
+          if [ -f mods/multiclient-mod-1.21.11.jar ]; then cp mods/multiclient-mod-1.21.11.jar multiclient-mod.jar; fi
+          ls mods > mods/liste.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add multiclient-mod.jar
-          git commit -m "Multiclient-Mod neu gebaut" || echo "Keine Änderung"
+          git add mods multiclient-mod.jar
+          git commit -m "Multiclient-Mods neu gebaut" || echo "Keine Änderung"
           git push
