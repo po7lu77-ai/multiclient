@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "multiclient",
+  "version": "${version}",
+  "name": "Multiclient",
+  "description": "Zeigt das Multiclient-Zeichen und die Capes aus dem Multiclient-Launcher im Spiel.",
+  "authors": ["po7lu77-ai"],
+  "icon": "assets/multiclient/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.multiclient.MulticlientMod"] },
+  "mixins": ["multiclient.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "${mc}", "java": ">=${java}" }
+}
