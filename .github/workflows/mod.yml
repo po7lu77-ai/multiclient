@@ -59,9 +59,57 @@ jobs:
           name: mod-${{ matrix.mc }}
           path: out/
 
+  itemstyles:
+    name: Item Styles für ${{ matrix.mc }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { mc: '1.21.4', dir: is-legacy, family: ya, extra: '-Pfapi=0.119.4+1.21.4 -Pyarn=1.21.4+build.1' }
+          - { mc: '1.21.5', dir: is-legacy, family: ya, extra: '-Pfapi=0.128.2+1.21.5 -Pyarn=1.21.5+build.1' }
+          - { mc: '1.21.6', dir: is-legacy, family: ya, extra: '-Pfapi=0.128.2+1.21.6 -Pyarn=1.21.6+build.1' }
+          - { mc: '1.21.7', dir: is-legacy, family: ya, extra: '-Pfapi=0.129.0+1.21.7 -Pyarn=1.21.7+build.1' }
+          - { mc: '1.21.8', dir: is-legacy, family: ya, extra: '-Pfapi=0.136.1+1.21.8 -Pyarn=1.21.8+build.1' }
+          - { mc: '1.21.9', dir: is-legacy, family: yb, extra: '-Pfapi=0.134.1+1.21.9 -Pyarn=1.21.9+build.1' }
+          - { mc: '1.21.10', dir: is-legacy, family: yb, extra: '-Pfapi=0.138.4+1.21.10 -Pyarn=1.21.10+build.1' }
+          - { mc: '1.21.11', dir: is-legacy, family: yb, extra: '-Pfapi=0.141.7+1.21.11 -Pyarn=1.21.11+build.1' }
+          - { mc: '26.1', dir: is-modern, family: m1, extra: '-Pfapi=0.145.1+26.1 ' }
+          - { mc: '26.1.1', dir: is-modern, family: m1, extra: '-Pfapi=0.145.4+26.1.1 ' }
+          - { mc: '26.1.2', dir: is-modern, family: m1, extra: '-Pfapi=0.155.5+26.1.2 ' }
+          - { mc: '26.2', dir: is-modern, family: m1, extra: '-Pfapi=0.161.2+26.2 ' }
+          - { mc: '26.3', dir: is-modern, family: m1, extra: '-Pfapi=0.170.0+26.3 ' }
+          - { mc: '26.4', dir: is-modern, family: m2, extra: '-Pfapi=0.169.4+26.4 ' }
+          - { mc: '26.4.1', dir: is-modern, family: m2, extra: '-Pfapi=0.170.0+26.4.1 ' }
+    steps:
+      - name: Repo holen
+        uses: actions/checkout@v6
+
+      - name: Java einrichten
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Item Styles bauen
+        working-directory: mod
+        run: |
+          chmod +x ./gradlew
+          ./gradlew -p ${{ matrix.dir }} build --no-daemon --stacktrace -Pmc=${{ matrix.mc }} -Pfamily=${{ matrix.family }} ${{ matrix.extra }}
+          mkdir -p ../out
+          JAR=$(ls ${{ matrix.dir }}/build/libs/itemstyles-*.jar | grep -v -- '-sources' | head -n 1)
+          cp "$JAR" ../out/itemstyles-${{ matrix.mc }}.jar
+
+      - name: Ergebnis merken
+        uses: actions/upload-artifact@v4
+        with:
+          name: itemstyles-${{ matrix.mc }}
+          path: out/
+
   publish:
     name: Fertige Mods ins Repo legen
-    needs: build
+    needs: [build, itemstyles]
     if: always()
     runs-on: ubuntu-24.04
     steps:
