@@ -1,0 +1,40 @@
+name: Mod bauen
+
+on:
+  push:
+    paths:
+      - 'mod/**'
+      - '.github/workflows/mod.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Repo holen
+        uses: actions/checkout@v6
+
+      - name: Java einrichten
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Mod bauen
+        working-directory: mod
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --no-daemon
+
+      - name: Fertige Mod ins Repo legen
+        run: |
+          JAR=$(ls mod/build/libs/multiclient-mod-*.jar | grep -v -- '-sources' | head -n 1)
+          cp "$JAR" multiclient-mod.jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add multiclient-mod.jar
+          git commit -m "Multiclient-Mod neu gebaut" || echo "Keine Änderung"
+          git push
