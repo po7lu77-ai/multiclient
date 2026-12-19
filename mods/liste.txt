@@ -1,9 +1,11 @@
 itemstyles-1.21.10.jar
+itemstyles-1.21.11.jar
 itemstyles-1.21.4.jar
 itemstyles-1.21.5.jar
 itemstyles-1.21.6.jar
 itemstyles-1.21.7.jar
 itemstyles-1.21.8.jar
+itemstyles-1.21.9.jar
 itemstyles-26.1.1.jar
 itemstyles-26.1.2.jar
 itemstyles-26.1.jar
