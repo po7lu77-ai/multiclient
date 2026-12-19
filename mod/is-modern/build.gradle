@@ -1,0 +1,27 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base { archivesName = "itemstyles-${project.mc}" }
+
+sourceSets {
+	main {
+		java { srcDirs = ['../itemstyles/common/java', "../itemstyles/${project.family}/java"] }
+		resources { srcDirs = ['../itemstyles/common/resources'] }
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.mc}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fapi}"
+}
+
+processResources {
+	def props = [version: project.version, mc: project.mc, java: '25']
+	inputs.properties props
+	filesMatching("fabric.mod.json") { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25; it.options.encoding = 'UTF-8' }
+java { sourceCompatibility = JavaVersion.VERSION_25; targetCompatibility = JavaVersion.VERSION_25 }

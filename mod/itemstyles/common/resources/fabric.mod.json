@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "itemstyles",
+  "version": "${version}+${mc}",
+  "name": "Item Styles",
+  "description": "Färbe Crystals, Anchors, Perlen, Totems, Waffen, Rüstung und mehr in viele Styles um. Menü mit der Taste O.",
+  "authors": ["po7lu77-ai"],
+  "license": "MIT",
+  "icon": "assets/itemstyles/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.itemstyles.ItemStylesClient"] },
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "${mc}", "java": ">=${java}", "fabric-api": "*" }
+}
