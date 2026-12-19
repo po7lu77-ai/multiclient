@@ -22,7 +22,7 @@ jobs:
           - { mc: '1.21.4', dir: legacy, family: a, extra: '-Pyarn=1.21.4+build.1' }
           - { mc: '1.21.5', dir: legacy, family: a, extra: '-Pyarn=1.21.5+build.1' }
           - { mc: '1.21.6', dir: legacy, family: a, extra: '-Pyarn=1.21.6+build.1' }
-          - { mc: '1.21.7', dir: legacy, family: a, extra: '-Pyarn=1.21.7+build.1' }
+          - { mc: '1.21.7', dir: legacy, family: a, extra: '-Pyarn=1.21.7+build.8' }
           - { mc: '1.21.8', dir: legacy, family: a, extra: '-Pyarn=1.21.8+build.1' }
           - { mc: '1.21.9', dir: legacy, family: b, extra: '-Pyarn=1.21.9+build.1' }
           - { mc: '1.21.10', dir: legacy, family: b, extra: '-Pyarn=1.21.10+build.1' }
@@ -70,7 +70,7 @@ jobs:
           - { mc: '1.21.4', dir: is-legacy, family: ya, extra: '-Pfapi=0.119.4+1.21.4 -Pyarn=1.21.4+build.1' }
           - { mc: '1.21.5', dir: is-legacy, family: ya, extra: '-Pfapi=0.128.2+1.21.5 -Pyarn=1.21.5+build.1' }
           - { mc: '1.21.6', dir: is-legacy, family: ya, extra: '-Pfapi=0.128.2+1.21.6 -Pyarn=1.21.6+build.1' }
-          - { mc: '1.21.7', dir: is-legacy, family: ya, extra: '-Pfapi=0.129.0+1.21.7 -Pyarn=1.21.7+build.1' }
+          - { mc: '1.21.7', dir: is-legacy, family: ya, extra: '-Pfapi=0.129.0+1.21.7 -Pyarn=1.21.7+build.8' }
           - { mc: '1.21.8', dir: is-legacy, family: ya, extra: '-Pfapi=0.136.1+1.21.8 -Pyarn=1.21.8+build.1' }
           - { mc: '1.21.9', dir: is-legacy, family: yb, extra: '-Pfapi=0.134.1+1.21.9 -Pyarn=1.21.9+build.1' }
           - { mc: '1.21.10', dir: is-legacy, family: yb, extra: '-Pfapi=0.138.4+1.21.10 -Pyarn=1.21.10+build.1' }
@@ -133,4 +133,5 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add mods multiclient-mod.jar
           git commit -m "Multiclient-Mods neu gebaut" || echo "Keine Änderung"
-          git push
+          # Falls in der Zwischenzeit jemand etwas hochgeladen hat: erst den neuesten Stand holen
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
