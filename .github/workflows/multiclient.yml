@@ -1,0 +1,166 @@
+name: Multiclient-Mod bauen
+
+on:
+  push:
+    paths:
+      - 'Mod-Quellcode.zip'
+      - 'Mod-Quellcode/**'
+      - '.github/workflows/multiclient.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mods
+  cancel-in-progress: true
+
+jobs:
+  entpacken:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Entpacken und aufräumen
+        run: |
+          c=0
+          if [ -f Mod-Quellcode.zip ]; then unzip -o Mod-Quellcode.zip 'mod/*' -d .; git rm -q Mod-Quellcode.zip; c=1; fi
+          if [ -d Mod-Quellcode/mod ]; then mkdir -p mod; cp -r Mod-Quellcode/mod/. mod/; c=1; fi
+          if [ -d Mod-Quellcode ]; then git rm -rq Mod-Quellcode; rm -rf Mod-Quellcode; c=1; fi
+          [ "$c" = 0 ] && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add mod
+          git commit -m "Mod-Quellcode entpackt" || true
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+
+  build:
+    name: Mod für ${{ matrix.mc }}
+    needs: entpacken
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { mc: '1.21.4', dir: legacy, family: a, ui: ya, extra: '-Pyarn=1.21.4+build.1 -Pfapi=0.119.4+1.21.4' }
+          - { mc: '1.21.5', dir: legacy, family: a, ui: ya, extra: '-Pyarn=1.21.5+build.1 -Pfapi=0.128.2+1.21.5' }
+          - { mc: '1.21.6', dir: legacy, family: a, ui: ya, extra: '-Pyarn=1.21.6+build.1 -Pfapi=0.128.2+1.21.6' }
+          - { mc: '1.21.7', dir: legacy, family: a, ui: ya, extra: '-Pyarn=1.21.7+build.8 -Pfapi=0.129.0+1.21.7' }
+          - { mc: '1.21.8', dir: legacy, family: a, ui: ya, extra: '-Pyarn=1.21.8+build.1 -Pfapi=0.136.1+1.21.8' }
+          - { mc: '1.21.9', dir: legacy, family: b, ui: yb, extra: '-Pyarn=1.21.9+build.1 -Pfapi=0.134.1+1.21.9' }
+          - { mc: '1.21.10', dir: legacy, family: b, ui: yb, extra: '-Pyarn=1.21.10+build.1 -Pfapi=0.138.4+1.21.10' }
+          - { mc: '1.21.11', dir: legacy, family: b, ui: yb, extra: '-Pyarn=1.21.11+build.1 -Pfapi=0.141.7+1.21.11' }
+          - { mc: '26.1', dir: modern, family: c, ui: m1, extra: '-Pfapi=0.145.1+26.1' }
+          - { mc: '26.1.1', dir: modern, family: c, ui: m1, extra: '-Pfapi=0.145.4+26.1.1' }
+          - { mc: '26.1.2', dir: modern, family: c, ui: m1, extra: '-Pfapi=0.155.5+26.1.2' }
+          - { mc: '26.2', dir: modern, family: c, ui: m1, extra: '-Pfapi=0.161.2+26.2' }
+          - { mc: '26.3', dir: modern, family: c, ui: m1, extra: '-Pfapi=0.170.0+26.3' }
+          - { mc: '26.4', dir: modern, family: c, ui: m2, extra: '-Pfapi=0.169.4+26.4' }
+          - { mc: '26.4.1', dir: modern, family: c, ui: m2, extra: '-Pfapi=0.170.0+26.4.1' }
+    steps:
+      - name: Repo holen
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Java einrichten
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Mod bauen
+        working-directory: mod
+        run: |
+          chmod +x ./gradlew
+          ./gradlew -p ${{ matrix.dir }} build --no-daemon --stacktrace -Pmc=${{ matrix.mc }} -Pfamily=${{ matrix.family }} -Pui=${{ matrix.ui }} ${{ matrix.extra }}
+          mkdir -p ../out
+          JAR=$(ls ${{ matrix.dir }}/build/libs/multiclient-mod-*.jar | grep -v -- '-sources' | head -n 1)
+          cp "$JAR" ../out/multiclient-mod-${{ matrix.mc }}.jar
+
+      - name: Ergebnis merken
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-${{ matrix.mc }}
+          path: out/
+
+  itemstyles:
+    name: Item Styles für ${{ matrix.mc }}
+    needs: entpacken
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { mc: '1.21.4', dir: is-legacy, family: ya, extra: '-Pfapi=0.119.4+1.21.4 -Pyarn=1.21.4+build.1' }
+          - { mc: '1.21.5', dir: is-legacy, family: ya, extra: '-Pfapi=0.128.2+1.21.5 -Pyarn=1.21.5+build.1' }
+          - { mc: '1.21.6', dir: is-legacy, family: ya, extra: '-Pfapi=0.128.2+1.21.6 -Pyarn=1.21.6+build.1' }
+          - { mc: '1.21.7', dir: is-legacy, family: ya, extra: '-Pfapi=0.129.0+1.21.7 -Pyarn=1.21.7+build.8' }
+          - { mc: '1.21.8', dir: is-legacy, family: ya, extra: '-Pfapi=0.136.1+1.21.8 -Pyarn=1.21.8+build.1' }
+          - { mc: '1.21.9', dir: is-legacy, family: yb, extra: '-Pfapi=0.134.1+1.21.9 -Pyarn=1.21.9+build.1' }
+          - { mc: '1.21.10', dir: is-legacy, family: yb, extra: '-Pfapi=0.138.4+1.21.10 -Pyarn=1.21.10+build.1' }
+          - { mc: '1.21.11', dir: is-legacy, family: yb, extra: '-Pfapi=0.141.7+1.21.11 -Pyarn=1.21.11+build.1' }
+          - { mc: '26.1', dir: is-modern, family: m1, extra: '-Pfapi=0.145.1+26.1 ' }
+          - { mc: '26.1.1', dir: is-modern, family: m1, extra: '-Pfapi=0.145.4+26.1.1 ' }
+          - { mc: '26.1.2', dir: is-modern, family: m1, extra: '-Pfapi=0.155.5+26.1.2 ' }
+          - { mc: '26.2', dir: is-modern, family: m1, extra: '-Pfapi=0.161.2+26.2 ' }
+          - { mc: '26.3', dir: is-modern, family: m1, extra: '-Pfapi=0.170.0+26.3 ' }
+          - { mc: '26.4', dir: is-modern, family: m2, extra: '-Pfapi=0.169.4+26.4 ' }
+          - { mc: '26.4.1', dir: is-modern, family: m2, extra: '-Pfapi=0.170.0+26.4.1 ' }
+    steps:
+      - name: Repo holen
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Java einrichten
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Item Styles bauen
+        working-directory: mod
+        run: |
+          chmod +x ./gradlew
+          ./gradlew -p ${{ matrix.dir }} build --no-daemon --stacktrace -Pmc=${{ matrix.mc }} -Pfamily=${{ matrix.family }} ${{ matrix.extra }}
+          mkdir -p ../out
+          JAR=$(ls ${{ matrix.dir }}/build/libs/itemstyles-*.jar | grep -v -- '-sources' | head -n 1)
+          cp "$JAR" ../out/itemstyles-${{ matrix.mc }}.jar
+
+      - name: Ergebnis merken
+        uses: actions/upload-artifact@v4
+        with:
+          name: itemstyles-${{ matrix.mc }}
+          path: out/
+
+  publish:
+    name: Fertige Mods ins Repo legen
+    needs: [build, itemstyles]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Repo holen
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Ergebnisse einsammeln
+        uses: actions/download-artifact@v4
+        with:
+          path: built
+          merge-multiple: true
+
+      - name: Hochladen
+        run: |
+          mkdir -p mods
+          ls built
+          cp built/*.jar mods/ 2>/dev/null || true
+          if [ -f mods/multiclient-mod-1.21.11.jar ]; then cp mods/multiclient-mod-1.21.11.jar multiclient-mod.jar; fi
+          ls mods > mods/liste.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add mods multiclient-mod.jar
+          git commit -m "Multiclient-Mods neu gebaut" || echo "Keine Änderung"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
