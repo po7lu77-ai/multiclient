@@ -47,18 +47,18 @@ public final class PackBuilder {
         if (!BUSY.compareAndSet(false, true)) {
             return;
         }
-        status.accept("Erstelle Texturen...");
+        status.accept(Lang.t("building"));
         Thread t = new Thread(() -> {
             try {
                 int written = PackBuilder.build(selection);
                 ItemStyles.bridge.runOnClient(() -> {
                     try {
                         ItemStyles.bridge.activatePack(PACK_ID);
-                        status.accept("Angewendet ✔ (" + written + " Texturen)");
+                        status.accept(Lang.t("applied", written));
                     }
                     catch (Throwable e) {
                         ItemStyles.LOGGER.error("[ItemStyles] Pack konnte nicht aktiviert werden", e);
-                        status.accept("Fehler: Pack manuell unter Resource Packs aktivieren");
+                        status.accept(Lang.t("errActivate"));
                     }
                     finally {
                         BUSY.set(false);
@@ -67,7 +67,7 @@ public final class PackBuilder {
             }
             catch (Throwable e) {
                 ItemStyles.LOGGER.error("[ItemStyles] Pack konnte nicht gebaut werden", e);
-                status.accept("Fehler beim Erstellen, siehe Log");
+                status.accept(Lang.t("errBuild"));
                 BUSY.set(false);
             }
         }, "ItemStyles-Builder");
@@ -129,7 +129,7 @@ public final class PackBuilder {
         catch (Exception e) {
             ItemStyles.LOGGER.warn("[ItemStyles] version.json nicht lesbar, nutze Pack-Format {}", (Object)format);
         }
-        return "{\n  \"pack\": {\n    \"description\": \"Von der Item Styles Mod erstellt\",\n    \"pack_format\": " + format + ",\n    \"min_format\": " + format + ",\n    \"max_format\": " + format + "\n  }\n}\n";
+        return "{\n  \"pack\": {\n    \"description\": \"Created by the Item Styles mod\",\n    \"pack_format\": " + format + ",\n    \"min_format\": " + format + ",\n    \"max_format\": " + format + "\n  }\n}\n";
     }
 }
 

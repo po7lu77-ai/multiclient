@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.multiclient.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["NameTagMixin", "CapeMixin"],
+  "client": ["NameTagMixin", "CapeMixin", "HudMixin"],
   "injectors": { "defaultRequire": 0 }
 }

@@ -40,7 +40,7 @@ public final class MenuModel {
 		List<ButtonSpec> out = new ArrayList<>();
 		int y = TOP;
 		for (StyleCategory cat : StyleCategory.values()) {
-			out.add(new ButtonSpec(cat.displayName, 10, y, LEFT_W, 14, cat != current, () -> { current = cat; rebuild.run(); }));
+			out.add(new ButtonSpec(Lang.cat(cat), 10, y, LEFT_W, 14, cat != current, () -> { current = cat; rebuild.run(); }));
 			y += 15;
 		}
 		gridX = 134;
@@ -51,15 +51,15 @@ public final class MenuModel {
 			Style style = styles[i];
 			int cx = gridX + i % cols * (CELL + GAP);
 			int cy = gridY + i / cols * (CELL + GAP);
-			out.add(new ButtonSpec("", cx, cy, CELL, CELL, true, () -> { pending.put(current, style); status = "Nicht angewendet"; }));
+			out.add(new ButtonSpec("", cx, cy, CELL, CELL, true, () -> { pending.put(current, style); status = Lang.t("notApplied"); }));
 		}
 		int by = height - 26;
-		out.add(new ButtonSpec("Anwenden", width - 10 - 90, by, 90, 20, true, this::apply));
-		out.add(new ButtonSpec("Alles zur\u00fccksetzen", width - 10 - 90 - 6 - 110, by, 110, 20, true, () -> {
+		out.add(new ButtonSpec(Lang.t("apply"), width - 10 - 90, by, 90, 20, true, this::apply));
+		out.add(new ButtonSpec(Lang.t("resetAll"), width - 10 - 90 - 6 - 110, by, 110, 20, true, () -> {
 			for (StyleCategory c : StyleCategory.values()) pending.put(c, Style.STANDARD);
-			status = "Nicht angewendet";
+			status = Lang.t("notApplied");
 		}));
-		out.add(new ButtonSpec("Fertig", 10, by, LEFT_W, 20, true, close));
+		out.add(new ButtonSpec(Lang.t("done"), 10, by, LEFT_W, 20, true, close));
 		return out;
 	}
 
@@ -77,8 +77,9 @@ public final class MenuModel {
 	public void drawForeground(Canvas g, int width, int height, double mx, double my) {
 		g.text("Item Styles", 10, 14, ACCENT);
 		long active = pending.values().stream().filter(s -> s != Style.STANDARD).count();
-		g.text(active + " aktiv", width - 10 - g.width(active + " aktiv"), 14, -5592406);
-		g.text(current.displayName + "  \u00b7  " + Style.values().length + " Styles", gridX, TOP, -1);
+		String act = Lang.t("active", active);
+		g.text(act, width - 10 - g.width(act), 14, -5592406);
+		g.text(Lang.t("styles", Lang.cat(current), Style.values().length), gridX, TOP, -1);
 		Style chosen = pending.getOrDefault(current, Style.STANDARD);
 		Style hovered = null;
 		Style[] styles = Style.values();
@@ -91,11 +92,11 @@ public final class MenuModel {
 		}
 		int rows = (styles.length + cols - 1) / cols;
 		int infoY = gridY + rows * (CELL + GAP) + 4;
-		String info = hovered != null ? hovered.displayName : "Gew\u00e4hlt: " + chosen.displayName;
+		String info = hovered != null ? Lang.style(hovered) : Lang.t("chosen", Lang.style(chosen));
 		g.text(info, gridX, infoY, -1);
-		g.text("Klick = ausw\u00e4hlen, dann Anwenden", gridX, infoY + 11, -7829368);
-		String st = PackBuilder.isBusy() ? "L\u00e4dt..." : status;
-		if (!st.isEmpty()) g.text(st, 130, height - 20, st.startsWith("Angewendet") ? -11141257 : -13227);
+		g.text(Lang.t("hint"), gridX, infoY + 11, -7829368);
+		String st = PackBuilder.isBusy() ? Lang.t("loading") : status;
+		if (!st.isEmpty()) g.text(st, 130, height - 20, st.contains("\u2714") ? -11141257 : -13227);
 	}
 
 	private static void border(Canvas g, int x, int y, int w, int h, int color) {

@@ -6,7 +6,7 @@ base { archivesName = "multiclient-mod-${project.mc}" }
 
 sourceSets {
 	main {
-		java { srcDirs = ['../common/java', "../${project.family}/java"] }
+		java { srcDirs = ['../common/java', "../${project.family}/java", '../menu/common/java', "../menu/${project.ui}/java"] }
 		resources { srcDirs = ['../common/resources', "../${project.family}/resources"] }
 	}
 }
@@ -14,6 +14,7 @@ sourceSets {
 dependencies {
 	minecraft "com.mojang:minecraft:${project.mc}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fapi}"
 }
 
 processResources {
